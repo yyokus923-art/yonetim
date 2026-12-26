@@ -8,32 +8,6 @@ const API_BASE = (import.meta.env.VITE_API_URL || 'https://yonetim-backend.onren
 
 export default function LiveGooglePanel({ type }) {
   const [accounts, setAccounts] = useState([]);
-  const [requestTargetEmail, setRequestTargetEmail] = useState("");
-  const [requestResult, setRequestResult] = useState(null);
-  const [requestLoading, setRequestLoading] = useState(false);
-
-  const sendAccessRequest = async (sendEmail = true) => {
-    if (!requestTargetEmail.includes("@")) return alert("Geçerli bir Gmail adresi girin");
-    setRequestLoading(true);
-    setRequestResult(null);
-    try {
-      const r = await fetch("https://yonetim-backend.onrender.com/api/google/request-access", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          targetEmail: requestTargetEmail.trim(),
-          senderAccount: selectedAccount || undefined,
-          sendEmail
-        })
-      });
-      const data = await r.json();
-      setRequestResult(data);
-    } catch (e) {
-      alert("Hata: " + e.message);
-    } finally {
-      setRequestLoading(false);
-    }
-  };
 
   const [selectedAccount, setSelectedAccount] = useState('');
   const [items, setItems] = useState([]);
@@ -205,9 +179,6 @@ export default function LiveGooglePanel({ type }) {
 
   return (
     <div className="bg-white p-5 rounded-xl border space-y-4">
-
-      <div className="mb-4 p-4 rounded-xl bg-slate-800/80 border border-slate-700">
-        <div className="text-sm font-semibold text-white mb-2">İzin İstenilen Gmail Adresi</div>
         <div className="flex flex-col sm:flex-row gap-2">
           <input
             type="email"

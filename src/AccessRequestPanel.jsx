@@ -1,11 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 
 const API_BASE = "https://yonetim-backend.onrender.com";
 
 export default function AccessRequestPanel() {
   const [targetEmail, setTargetEmail] = useState("");
-  const [accounts, setAccounts] = useState([]);
-  const [senderAccount, setSenderAccount] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
@@ -17,17 +15,6 @@ export default function AccessRequestPanel() {
     }
   });
 
-  useEffect(() => {
-    fetch(`${API_BASE}/api/google/accounts`)
-      .then((r) => r.json())
-      .then((data) => {
-        const list = data.accounts || [];
-        setAccounts(list);
-        if (list.length > 0) setSenderAccount(list[0].email || list[0]);
-      })
-      .catch(() => {});
-  }, []);
-
   const saveToHistory = (item) => {
     const next = [item, ...history].slice(0, 20);
     setHistory(next);
@@ -36,7 +23,7 @@ export default function AccessRequestPanel() {
     } catch {}
   };
 
-  const handleRequest = async (sendEmail) => {
+  const generateLink = async () => {
     setErrorMsg("");
     setResult(null);
     const mail = targetEmail.trim();
@@ -51,8 +38,7 @@ export default function AccessRequestPanel() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           targetEmail: mail,
-          senderAccount: senderAccount || undefined,
-          sendEmail
+          sendEmail: false
         })
       });
       const text = await res.text();
@@ -64,11 +50,10 @@ export default function AccessRequestPanel() {
           `Sunucudan geçersiz yanıt alındı (HTTP ${res.status}). Render uyanıyor olabilir, 30 saniye sonra tekrar deneyin.`
         );
       }
-      if (!res.ok) throw new Error(data.error || "İstek başarısız oldu");
+      if (!res.ok) throw new Error(data.error || "Bağlantı oluşturulamadı");
       setResult(data);
       saveToHistory({
         email: mail,
-        sent: !!data.sent,
         authUrl: data.authUrl,
         date: new Date().toLocaleString("tr-TR")
       });
@@ -79,9 +64,22 @@ export default function AccessRequestPanel() {
     }
   };
 
+  const buildShareText = (email, url) =>
+    `Merhaba,\n\n${email} hesabı için erişim izni onay bağlantısı:\n${url}`;
+
   const copyLink = (url) => {
     navigator.clipboard.writeText(url);
     alert("İzin bağlantısı kopyalandı!");
+  };
+
+  const shareWhatsApp = (email, url) => {
+    const msg = encodeURIComponent(buildShareText(email, url));
+    window.open(`https://wa.me/?text=${msg}`, "_blank", "noopener,noreferrer");
+  };
+
+  const shareSMS = (email, url) => {
+    const msg = encodeURIComponent(buildShareText(email, url));
+    window.location.href = `sms:?body=${msg}`;
   };
 
   return (
@@ -90,7 +88,7 @@ export default function AccessRequestPanel() {
         <div>
           <h2 className="text-lg font-bold">İzin Talebi Sistemi</h2>
           <p className="text-xs text-slate-400 mt-1">
-            Hedef Gmail adresi için doğrudan o hesabı seçili açan resmi Google OAuth izin bağlantısı üretir.
+            Hedef Gmail adresi için resmi Google OAuth bağlantısı üretin; WhatsApp veya SMS ile tek tıkla gönderin.
           </p>
         </div>
 
@@ -106,42 +104,13 @@ export default function AccessRequestPanel() {
             />
           </div>
 
-          {accounts.length > 0 && (
-            <div>
-              <label className="block text-xs text-slate-300 mb-1">Gönderici Hesap (E-posta için)</label>
-              <select
-                value={senderAccount}
-                onChange={(e) => setSenderAccount(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm"
-              >
-                {accounts.map((a) => {
-                  const em = a.email || a;
-                  return (
-                    <option key={em} value={em}>
-                      {em}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-          )}
-
-          <div className="flex flex-col sm:flex-row gap-2">
-            <button
-              onClick={() => handleRequest(true)}
-              disabled={loading}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium disabled:opacity-50"
-            >
-              {loading ? "İşleniyor..." : "İste (E-posta Gönder)"}
-            </button>
-            <button
-              onClick={() => handleRequest(false)}
-              disabled={loading}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium disabled:opacity-50"
-            >
-              Sadece Bağlantı Oluştur
-            </button>
-          </div>
+          <button
+            onClick={generateLink}
+            disabled={loading}
+            className="w-full px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium disabled:opacity-50"
+          >
+            {loading ? "Oluşturuluyor..." : "İzin Bağlantısı Oluştur"}
+          </button>
         </div>
 
         {errorMsg && (
@@ -150,50 +119,73 @@ export default function AccessRequestPanel() {
           </div>
         )}
 
-        {result && (
-          <div className="p-4 rounded-xl bg-slate-800 border border-slate-600 space-y-2 text-xs">
+        {result && result.authUrl && (
+          <div className="p-4 rounded-xl bg-slate-800 border border-slate-600 space-y-3 text-xs">
             <div className="font-medium text-emerald-400">
-              {result.sent
-                ? `E-posta başarıyla gönderildi: ${result.targetEmail}`
-                : result.note || "Bağlantı başarıyla oluşturuldu."}
+              Bağlantı hazır: {result.targetEmail}
             </div>
-            {result.authUrl && (
-              <div className="flex gap-2">
-                <input
-                  readOnly
-                  value={result.authUrl}
-                  className="flex-1 px-2 py-1.5 rounded bg-slate-900 border border-slate-600 text-[11px] text-slate-300"
-                />
-                <button
-                  onClick={() => copyLink(result.authUrl)}
-                  className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white"
-                >
-                  Kopyala
-                </button>
-              </div>
-            )}
+            <input
+              readOnly
+              value={result.authUrl}
+              className="w-full px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-600 text-[11px] text-slate-300"
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                onClick={() => shareWhatsApp(result.targetEmail, result.authUrl)}
+                className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
+              >
+                WhatsApp
+              </button>
+              <button
+                onClick={() => shareSMS(result.targetEmail, result.authUrl)}
+                className="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-medium"
+              >
+                SMS
+              </button>
+              <button
+                onClick={() => copyLink(result.authUrl)}
+                className="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-medium"
+              >
+                Kopyala
+              </button>
+            </div>
           </div>
         )}
       </div>
 
       {history.length > 0 && (
         <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
-          <h3 className="text-sm font-bold text-slate-800">Son Talepler</h3>
+          <h3 className="text-sm font-bold text-slate-800">Son Oluşturulan Bağlantılar</h3>
           <div className="space-y-2">
             {history.map((h, i) => (
-              <div key={i} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+              <div
+                key={i}
+                className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+              >
                 <div className="truncate">
                   <div className="font-semibold text-slate-800 truncate">{h.email}</div>
-                  <div className="text-slate-500 text-[11px]">
-                    {h.date} • {h.sent ? "E-posta gönderildi" : "Link üretildi"}
-                  </div>
+                  <div className="text-slate-500 text-[11px]">{h.date}</div>
                 </div>
-                <button
-                  onClick={() => copyLink(h.authUrl)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 text-white shrink-0"
-                >
-                  Kopyala
-                </button>
+                <div className="flex gap-1.5 shrink-0">
+                  <button
+                    onClick={() => shareWhatsApp(h.email, h.authUrl)}
+                    className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white"
+                  >
+                    WhatsApp
+                  </button>
+                  <button
+                    onClick={() => shareSMS(h.email, h.authUrl)}
+                    className="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white"
+                  >
+                    SMS
+                  </button>
+                  <button
+                    onClick={() => copyLink(h.authUrl)}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white"
+                  >
+                    Kopyala
+                  </button>
+                </div>
               </div>
             ))}
           </div>
