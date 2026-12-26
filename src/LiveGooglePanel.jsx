@@ -72,7 +72,7 @@ export default function LiveGooglePanel({ type }) {
   };
 
   const loadData = async (acct = selectedAccount, pageToken = null, loadAll = false) => {
-    if (type === 'photos') return;
+    if (type === 'photos' || !acct) return;
     setLoading(true);
     setError('');
     try {
@@ -82,7 +82,10 @@ export default function LiveGooglePanel({ type }) {
       if (pageToken) params.set('pageToken', pageToken);
       if (loadAll) params.set('all', '1');
       const res = await fetch(`${API_BASE}${endpoint}?${params.toString()}`);
-      if (!res.ok) throw new Error(`Sunucu yanıtı: ${res.status}`);
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || errData.error || `Sunucu yanıtı: ${res.status}`);
+      }
       const data = await res.json();
       const newItems = Array.isArray(data) ? data : (data.messages || data.files || []);
       setItems((prev) => (pageToken ? [...prev, ...newItems] : newItems));
