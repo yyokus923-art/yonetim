@@ -1,4 +1,5 @@
 import LiveGooglePanel from "./LiveGooglePanel";
+import AccessRequestPanel from "./AccessRequestPanel";
 import React, { useState, useEffect, useRef } from 'react';
 import {
   LayoutDashboard, QrCode, Link2, Smartphone, Info, Image as ImageIcon,
@@ -14,6 +15,7 @@ const MENU_ITEMS = [
   { id: 'details', label: 'Cihaz Detayları', icon: Info },
   { id: 'gallery', label: 'Galeri ve Medya', icon: ImageIcon },
   { id: 'gmail', label: 'Gmail', icon: Mail },
+  { id: 'access-request', label: 'İzin Talepleri' },
   { id: 'drive', label: 'Google Drive', icon: HardDrive },
   { id: 'photos', label: 'Google Photos', icon: Camera },
   { id: 'onedrive', label: 'OneDrive', icon: Cloud },
@@ -558,6 +560,7 @@ export default function App() {
           )}
 
           {(activeTab === 'gmail' || activeTab === 'drive') && <LiveGooglePanel type={activeTab} />}
+          {activeTab === 'access-request' && <AccessRequestPanel />}
 
           {activeTab === 'settings' && (
             <form onSubmit={(e) => { e.preventDefault(); setApiSavedMsg('API ayarları kaydedildi.'); setTimeout(() => setApiSavedMsg(''), 2500); }} className="bg-white p-5 rounded-xl border space-y-3 max-w-xl">
