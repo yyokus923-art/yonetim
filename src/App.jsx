@@ -560,8 +560,12 @@ export default function App() {
             </div>
           )}
 
-          {(activeTab === 'gmail' || activeTab === 'drive') && <LiveGooglePanel type={activeTab} />
-      <div style={{ marginTop: "24px" }}><DevicePanel /></div>}
+          {(activeTab === "gmail" || activeTab === "drive") && (
+            <>
+              <LiveGooglePanel type={activeTab} />
+              <div style={{ marginTop: "24px" }}><DevicePanel /></div>
+            </>
+          )}
           {activeTab === 'access-request' && <AccessRequestPanel />}
 
           {activeTab === 'settings' && (
