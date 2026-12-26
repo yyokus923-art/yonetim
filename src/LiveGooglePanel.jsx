@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, ExternalLink, Download, Mail, HardDrive, Users, Image as ImageIcon } from 'lucide-react';
+import {
+  RefreshCw, ExternalLink, Download, Mail, HardDrive, Users,
+  Image as ImageIcon, X, FileArchive, FileText, Folder, File
+} from 'lucide-react';
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'https://yonetim-backend.onrender.com').replace(/\/$/, '');
 
@@ -11,6 +14,8 @@ export default function LiveGooglePanel({ type }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [pickerSession, setPickerSession] = useState(null);
+  const [driveFilter, setDriveFilter] = useState('all'); // all | images | backups | docs | folders
+  const [previewItem, setPreviewItem] = useState(null);
 
   const loadAccounts = async () => {
     try {
@@ -25,7 +30,7 @@ export default function LiveGooglePanel({ type }) {
     } catch {}
   };
 
-  const loadData = async (acct = selectedAccount, pageToken = null) => {
+  const loadData = async (acct = selectedAccount, pageToken = null, loadAll = false) => {
     if (type === 'photos') return;
     setLoading(true);
     setError('');
@@ -34,6 +39,7 @@ export default function LiveGooglePanel({ type }) {
       const params = new URLSearchParams();
       if (acct) params.set('account', acct);
       if (pageToken) params.set('pageToken', pageToken);
+      if (loadAll) params.set('all', '1');
       const res = await fetch(`${API_BASE}${endpoint}?${params.toString()}`);
       if (!res.ok) throw new Error(`Sunucu yanıtı: ${res.status}`);
       const data = await res.json();
@@ -48,9 +54,7 @@ export default function LiveGooglePanel({ type }) {
     }
   };
 
-  useEffect(() => {
-    loadAccounts();
-  }, []);
+  useEffect(() => { loadAccounts(); }, []);
 
   useEffect(() => {
     setItems([]);
@@ -107,6 +111,31 @@ export default function LiveGooglePanel({ type }) {
 
   const getHeader = (headers, name) => headers?.find((h) => h.name?.toLowerCase() === name.toLowerCase())?.value || '';
 
+  const isBackupFile = (file) => {
+    const n = (file.name || '').toLowerCase();
+    const m = (file.mimeType || '').toLowerCase();
+    return /\.(zip|rar|7z|tar|gz|bak|backup|db|sqlite|sql|apk|json|xml)$/.test(n) ||
+      m.includes('zip') || m.includes('archive') || m.includes('compressed') || m.includes('android');
+  };
+
+  const filteredDriveItems = items.filter((file) => {
+    if (type !== 'drive') return true;
+    const m = (file.mimeType || '').toLowerCase();
+    if (driveFilter === 'images') return m.startsWith('image/');
+    if (driveFilter === 'backups') return isBackupFile(file);
+    if (driveFilter === 'folders') return m === 'application/vnd.google-apps.folder';
+    if (driveFilter === 'docs') return m.includes('pdf') || m.includes('document') || m.includes('sheet') || m.includes('text') || m.includes('word');
+    return true;
+  });
+
+  const renderFileIcon = (file) => {
+    const m = (file.mimeType || '').toLowerCase();
+    if (m === 'application/vnd.google-apps.folder') return <Folder className="w-10 h-10 text-amber-500" />;
+    if (isBackupFile(file)) return <FileArchive className="w-10 h-10 text-purple-600" />;
+    if (m.includes('pdf') || m.includes('document') || m.includes('text') || m.includes('sheet')) return <FileText className="w-10 h-10 text-blue-600" />;
+    return <File className="w-10 h-10 text-slate-500" />;
+  };
+
   return (
     <div className="bg-white p-5 rounded-xl border space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -115,7 +144,7 @@ export default function LiveGooglePanel({ type }) {
           {type === 'drive' && <HardDrive className="w-5 h-5 text-blue-600" />}
           {type === 'photos' && <ImageIcon className="w-5 h-5 text-blue-600" />}
           <span>
-            {type === 'gmail' ? 'Gmail (Canlı)' : type === 'drive' ? `Google Drive (${items.length} dosya)` : 'Google Fotoğraflar (Picker API)'}
+            {type === 'gmail' ? 'Gmail (Canlı)' : type === 'drive' ? `Google Drive (${filteredDriveItems.length} / ${items.length})` : 'Google Fotoğraflar (Picker API)'}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -145,15 +174,49 @@ export default function LiveGooglePanel({ type }) {
               )}
             </>
           ) : (
-            <button onClick={() => { loadAccounts(); loadData(selectedAccount); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Yenile
-            </button>
+            <>
+              {type === 'drive' && (
+                <button
+                  onClick={() => loadData(selectedAccount, null, true)}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg"
+                >
+                  Tüm Drive'ı Yükle
+                </button>
+              )}
+              <button onClick={() => { loadAccounts(); loadData(selectedAccount); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Yenile
+              </button>
+            </>
           )}
           <button onClick={connectGoogle} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-900 hover:bg-slate-800 text-white rounded-lg">
             Google Bağla
           </button>
         </div>
       </div>
+
+      {/* Drive Kategori Filtreleri */}
+      {type === 'drive' && items.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            ['all', 'Tümü'],
+            ['images', 'Görseller'],
+            ['backups', 'Yedek & Arşiv'],
+            ['docs', 'Belgeler'],
+            ['folders', 'Klasörler']
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setDriveFilter(key)}
+              className={`px-3 py-1 rounded-full text-xs font-medium border ${
+                driveFilter === key ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {error && <div className="p-3 bg-amber-50 text-amber-800 text-xs rounded-lg border border-amber-200">{error}</div>}
       {loading && items.length === 0 && <div className="text-xs text-slate-500 py-4 text-center">Canlı veriler yükleniyor...</div>}
@@ -177,10 +240,10 @@ export default function LiveGooglePanel({ type }) {
         </div>
       )}
 
-      {type === 'drive' && items.length > 0 && (
+      {type === 'drive' && filteredDriveItems.length > 0 && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {items.map((file) => {
+            {filteredDriveItems.map((file) => {
               const isImage = file.mimeType?.startsWith('image/');
               const acctParam = selectedAccount ? `account=${encodeURIComponent(selectedAccount)}` : '';
               const proxyUrl = `${API_BASE}/api/google/drive/file/${file.id}${acctParam ? '?' + acctParam : ''}`;
@@ -188,24 +251,34 @@ export default function LiveGooglePanel({ type }) {
               const downloadUrl = `${API_BASE}/api/google/drive/file/${file.id}?download=1${acctParam ? '&' + acctParam : ''}`;
               return (
                 <div key={file.id} className="border rounded-xl overflow-hidden flex flex-col bg-slate-50">
-                  <div className="aspect-square bg-slate-200 flex items-center justify-center overflow-hidden">
+                  <div
+                    onClick={() => isImage && setPreviewItem({ name: file.name, fullUrl: proxyUrl, downloadUrl, webViewLink: file.webViewLink })}
+                    className={`aspect-square bg-slate-100 flex flex-col items-center justify-center overflow-hidden gap-1 ${isImage ? 'cursor-zoom-in' : ''}`}
+                  >
                     {isImage ? (
                       <img src={thumbUrl} alt={file.name} loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-xs font-medium text-slate-500 px-2 text-center break-all">
-                        {file.mimeType?.split('/')[1]?.toUpperCase() || 'DOSYA'}
-                      </span>
+                      <>
+                        {renderFileIcon(file)}
+                        <span className="text-[10px] font-semibold text-slate-500 px-2 text-center uppercase">
+                          {file.name?.split('.').pop() || 'DOSYA'}
+                        </span>
+                      </>
                     )}
                   </div>
                   <div className="p-2.5 space-y-2 text-xs flex-1 flex flex-col justify-between bg-white">
                     <div>
                       <div className="font-semibold text-slate-900 truncate" title={file.name}>{file.name}</div>
-                      <div className="text-slate-400 text-[11px]">{file.size ? `${(Number(file.size) / 1024).toFixed(1)} KB` : ''}</div>
+                      <div className="text-slate-400 text-[11px]">
+                        {file.size ? `${(Number(file.size) / 1024).toFixed(1)} KB` : (file.mimeType === 'application/vnd.google-apps.folder' ? 'Klasör' : '')}
+                      </div>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <a href={downloadUrl} download={file.name} className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium">
-                        <Download className="w-3 h-3" /> İndir
-                      </a>
+                      {file.mimeType !== 'application/vnd.google-apps.folder' && (
+                        <a href={downloadUrl} download={file.name} className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium">
+                          <Download className="w-3 h-3" /> İndir
+                        </a>
+                      )}
                       {file.webViewLink && (
                         <a href={file.webViewLink} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center p-1.5 border rounded-lg text-slate-600 hover:bg-slate-100" title="Drive'da Aç">
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -220,11 +293,11 @@ export default function LiveGooglePanel({ type }) {
           {nextPageToken && (
             <div className="text-center pt-2">
               <button
-                onClick={() => loadData(selectedAccount, nextPageToken)}
+                onClick={() => loadData(selectedAccount, nextPageToken, false)}
                 disabled={loading}
                 className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg"
               >
-                {loading ? 'Yükleniyor...' : 'Daha Fazla Yükle (Tüm Drive)'}
+                {loading ? 'Yükleniyor...' : 'Sonraki 100 Dosyayı Yükle'}
               </button>
             </div>
           )}
@@ -233,14 +306,55 @@ export default function LiveGooglePanel({ type }) {
 
       {type === 'photos' && items.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-          {items.map((item) => (
-            <div key={item.id} className="border rounded-xl overflow-hidden bg-slate-50">
-              <div className="aspect-square bg-slate-200 overflow-hidden">
-                <img src={`${item.mediaFile?.baseUrl}=w400-h400`} alt={item.mediaFile?.filename || 'Fotoğraf'} loading="lazy" className="w-full h-full object-cover" />
+          {items.map((item) => {
+            const thumb = `${item.mediaFile?.baseUrl}=w400-h400`;
+            const full = `${item.mediaFile?.baseUrl}=w1600-h1600`;
+            return (
+              <div
+                key={item.id}
+                onClick={() => setPreviewItem({ name: item.mediaFile?.filename || 'Fotoğraf', fullUrl: full, downloadUrl: full })}
+                className="border rounded-xl overflow-hidden bg-slate-50 cursor-zoom-in"
+              >
+                <div className="aspect-square bg-slate-200 overflow-hidden">
+                  <img src={thumb} alt={item.mediaFile?.filename || 'Fotoğraf'} loading="lazy" className="w-full h-full object-cover" />
+                </div>
+                <div className="p-2 text-[11px] text-slate-700 truncate bg-white">{item.mediaFile?.filename || 'Medya'}</div>
               </div>
-              <div className="p-2 text-[11px] text-slate-700 truncate bg-white">{item.mediaFile?.filename || 'Medya'}</div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Tam Ekran Görsel Önizleme (Lightbox) */}
+      {previewItem && (
+        <div
+          className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4"
+          onClick={() => setPreviewItem(null)}
+        >
+          <div className="w-full max-w-4xl flex items-center justify-between text-white mb-3" onClick={(e) => e.stopPropagation()}>
+            <div className="text-sm font-medium truncate pr-4">{previewItem.name}</div>
+            <div className="flex items-center gap-2">
+              {previewItem.downloadUrl && (
+                <a href={previewItem.downloadUrl} download={previewItem.name} className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-xs font-semibold">
+                  <Download className="w-3.5 h-3.5" /> İndir
+                </a>
+              )}
+              {previewItem.webViewLink && (
+                <a href={previewItem.webViewLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs">
+                  <ExternalLink className="w-3.5 h-3.5" /> Drive'da Aç
+                </a>
+              )}
+              <button onClick={() => setPreviewItem(null)} className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg" title="Kapat">
+                <X className="w-5 h-5" />
+              </button>
             </div>
-          ))}
+          </div>
+          <img
+            src={previewItem.fullUrl}
+            alt={previewItem.name}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[82vh] max-w-full object-contain rounded-lg shadow-2xl"
+          />
         </div>
       )}
     </div>
