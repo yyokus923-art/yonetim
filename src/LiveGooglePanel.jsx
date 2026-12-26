@@ -17,7 +17,7 @@ export default function LiveGooglePanel({ type }) {
     setRequestLoading(true);
     setRequestResult(null);
     try {
-      const r = await fetch(API_BASE + "/api/google/request-access", {
+      const r = await fetch("https://yonetim-backend.onrender.com/api/google/request-access", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
