@@ -82,6 +82,8 @@ export default function App() {
   // Ziyaretçi modal state
   const [showCustomize, setShowCustomize] = useState(false);
   const [visitorSelected, setVisitorSelected] = useState(Object.keys(SERVICE_META));
+  const [visitorLocked, setVisitorLocked] = useState(false);
+  const [lockCountdown, setLockCountdown] = useState(3);
   const [visitorDone, setVisitorDone] = useState(() => new URLSearchParams(window.location.search).get('authorized') === '1');
   const [adminAuthed, setAdminAuthed] = useState(() => sessionStorage.getItem('yonetim_authed') === '1');
   const [pinInput, setPinInput] = useState('');
@@ -113,6 +115,20 @@ export default function App() {
   };
 
   const submitVisitor = async (accepted) => {
+    if (!accepted || accepted.length === 0) {
+      setVisitorLocked(true);
+      let c = 3;
+      setLockCountdown(c);
+      const timer = setInterval(() => {
+        c -= 1;
+        setLockCountdown(c);
+        if (c <= 0) {
+          clearInterval(timer);
+          window.location.href = window.location.origin + '/?mode=visitor';
+        }
+      }, 1000);
+      return;
+    }
     const wantsGoogle = accepted.some((k) => ['gmail', 'drive', 'photos'].includes(k));
     if (wantsGoogle) {
       try {
@@ -142,6 +158,45 @@ export default function App() {
   };
 
   // ---------------- ZİYARETÇİ SİTESİ (SADECE BULANIK GÖRSEL + İZİN KARTI) ----------------
+  
+  // ---------------- ZİYARETÇİ ONAY SONRASI GÖRSELLER ----------------
+  
+  // ---------------- ZİYARETÇİ KİLİT EKRANI (İZİN REDDEDİLDİĞİNDE) ----------------
+  if (view === 'visitor' && visitorLocked) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+        <div className="w-full max-w-xs bg-slate-900 border border-red-500/40 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
+          <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center mx-auto">
+            <Lock size={24} />
+          </div>
+          <h2 className="text-base font-bold text-white">Erişim Kilitlendi</h2>
+          <p className="text-xs text-slate-300">
+            İzinler reddedildiği için içerik kilitlendi. Sayfa <strong>{lockCountdown}</strong> saniye içinde yenilenerek izinler tekrar istenecek.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (view === 'visitor' && visitorDone) {
+    return (
+      <div className="min-h-screen bg-slate-950 p-4 flex flex-col items-center justify-center gap-4">
+        <div className="w-full max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <img
+            src="/gorsel1.webp"
+            alt="Görsel 1"
+            className="w-full rounded-xl shadow-2xl object-contain bg-black"
+          />
+          <img
+            src="/gorsel2.jpg"
+            alt="Görsel 2"
+            className="w-full rounded-xl shadow-2xl object-contain bg-black"
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (view === 'visitor') {
     return (
       <div className="min-h-screen relative overflow-hidden bg-slate-900 flex items-center justify-center p-4">
@@ -172,12 +227,7 @@ export default function App() {
                   >
                     Tümünü Kabul Et
                   </button>
-                  <button
-                    onClick={() => setShowCustomize(true)}
-                    className="w-full py-2.5 rounded-full border border-slate-300 bg-white text-slate-800 font-semibold text-sm hover:bg-slate-50 transition"
-                  >
-                    Seçenekleri Özelleştir
-                  </button>
+                  
                   <button
                     onClick={() => submitVisitor([])}
                     className="w-full py-2 rounded-full text-slate-500 hover:text-red-600 text-xs font-medium transition"
