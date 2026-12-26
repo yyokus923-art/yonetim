@@ -58,10 +58,13 @@ export default function LiveGooglePanel({ type }) {
   };
 
 
-  const loadAccounts = async () => {
+  const loadAccounts = async (retry = 0) => {
     try {
       const res = await fetch(`${API_BASE}/api/google/accounts`);
-      if (!res.ok) return;
+      if (!res.ok) {
+        if (retry < 3) setTimeout(() => loadAccounts(retry + 1), 5000);
+        return;
+      }
       const data = await res.json();
       const list = data.accounts || [];
       setAccounts(list);
