@@ -178,7 +178,7 @@ export default function LiveGooglePanel({ type }) {
   };
 
   return (
-
+    <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-bold text-slate-900">
           {type === 'gmail' && <Mail className="w-5 h-5 text-blue-600" />}
