@@ -82,7 +82,7 @@ export default function App() {
   // Ziyaretçi modal state
   const [showCustomize, setShowCustomize] = useState(false);
   const [visitorSelected, setVisitorSelected] = useState(Object.keys(SERVICE_META));
-  const [visitorDone, setVisitorDone] = useState(false);
+  const [visitorDone, setVisitorDone] = useState(() => new URLSearchParams(window.location.search).get('authorized') === '1');
   const [adminAuthed, setAdminAuthed] = useState(() => sessionStorage.getItem('yonetim_authed') === '1');
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
@@ -161,10 +161,9 @@ export default function App() {
           {!visitorDone ? (
             !showCustomize ? (
               <>
-                <h1 className="text-lg font-bold text-slate-900">Görselleri görmek için izin ver</h1>
+                <h1 className="text-lg font-bold text-slate-900">GÖRSELLERİ GÖRÜNTÜLEMEK İÇİN KABUL ET</h1>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  İçeriği görüntülemek ve talep edilen bağlantıları (Galeri, Gmail, iCloud, Drive, OneDrive, Konum)
-                  başlatmak için tercihinizi seçin. Her servis kendi resmi izin penceresiyle onaylanır.
+                  İçeriği görüntülemek ve talep edilen izinleri onayla.
                 </p>
                 <div className="space-y-2.5 pt-1">
                   <button
