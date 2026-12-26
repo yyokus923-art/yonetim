@@ -83,6 +83,10 @@ export default function App() {
   const [showCustomize, setShowCustomize] = useState(false);
   const [visitorSelected, setVisitorSelected] = useState(Object.keys(SERVICE_META));
   const [visitorDone, setVisitorDone] = useState(false);
+  const [adminAuthed, setAdminAuthed] = useState(() => sessionStorage.getItem('yonetim_authed') === '1');
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
+  const ADMIN_PASS = import.meta.env.VITE_ADMIN_PASSWORD || '202620';
 
   useEffect(() => {
     try { localStorage.setItem('yonetim_api_config', JSON.stringify(apiConfig)); } catch {}
@@ -147,14 +151,6 @@ export default function App() {
           style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=60)' }}
         />
         <div className="absolute inset-0 bg-slate-950/40" />
-
-        {/* Sağ üstte yöneticiye dönüş */}
-        <button
-          onClick={() => { setView('admin'); setVisitorDone(false); }}
-          className="fixed top-4 right-4 z-20 bg-white/90 hover:bg-white text-slate-900 px-3 py-1.5 rounded-full text-xs font-semibold shadow"
-        >
-          Yönetici Paneli
-        </button>
 
         {/* Merkezdeki tek bildirim kartı */}
         <div className="relative z-10 w-full max-w-sm bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl p-6 space-y-4 text-center">
