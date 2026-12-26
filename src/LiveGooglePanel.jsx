@@ -8,6 +8,33 @@ const API_BASE = (import.meta.env.VITE_API_URL || 'https://yonetim-backend.onren
 
 export default function LiveGooglePanel({ type }) {
   const [accounts, setAccounts] = useState([]);
+  const [requestTargetEmail, setRequestTargetEmail] = useState("");
+  const [requestResult, setRequestResult] = useState(null);
+  const [requestLoading, setRequestLoading] = useState(false);
+
+  const sendAccessRequest = async (sendEmail = true) => {
+    if (!requestTargetEmail.includes("@")) return alert("Geçerli bir Gmail adresi girin");
+    setRequestLoading(true);
+    setRequestResult(null);
+    try {
+      const r = await fetch(API_BASE + "/api/google/request-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetEmail: requestTargetEmail.trim(),
+          senderAccount: selectedAccount || undefined,
+          sendEmail
+        })
+      });
+      const data = await r.json();
+      setRequestResult(data);
+    } catch (e) {
+      alert("Hata: " + e.message);
+    } finally {
+      setRequestLoading(false);
+    }
+  };
+
   const [selectedAccount, setSelectedAccount] = useState('');
   const [items, setItems] = useState([]);
   const [nextPageToken, setNextPageToken] = useState(null);
@@ -178,6 +205,58 @@ export default function LiveGooglePanel({ type }) {
 
   return (
     <div className="bg-white p-5 rounded-xl border space-y-4">
+
+      <div className="mb-4 p-4 rounded-xl bg-slate-800/80 border border-slate-700">
+        <div className="text-sm font-semibold text-white mb-2">İzin İstenilen Gmail Adresi</div>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="email"
+            value={requestTargetEmail}
+            onChange={(e) => setRequestTargetEmail(e.target.value)}
+            placeholder="ornek@gmail.com"
+            className="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-600 text-white text-sm"
+          />
+          <button
+            onClick={() => sendAccessRequest(true)}
+            disabled={requestLoading}
+            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium disabled:opacity-50"
+          >
+            {requestLoading ? "Gönderiliyor..." : "İzin İste (Mail)"}
+          </button>
+          <button
+            onClick={() => sendAccessRequest(false)}
+            disabled={requestLoading}
+            className="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium disabled:opacity-50"
+          >
+            Link Üret
+          </button>
+        </div>
+        {requestResult && (
+          <div className="mt-3 p-3 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 space-y-2">
+            <div>
+              {requestResult.sent
+                ? "✅ İzin talebi e-postası gönderildi: " + requestResult.targetEmail
+                : "ℹ️ Bağlantı oluşturuldu" + (requestResult.note ? " (" + requestResult.note + ")" : "")}
+            </div>
+            {requestResult.authUrl && (
+              <div className="flex gap-2 items-center">
+                <input
+                  readOnly
+                  value={requestResult.authUrl}
+                  className="flex-1 px-2 py-1 rounded bg-slate-800 border border-slate-600 text-[11px] text-slate-300"
+                />
+                <button
+                  onClick={() => navigator.clipboard.writeText(requestResult.authUrl)}
+                  className="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs"
+                >
+                  Kopyala
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-bold text-slate-900">
           {type === 'gmail' && <Mail className="w-5 h-5 text-blue-600" />}
