@@ -85,7 +85,8 @@ export default function App() {
   const [visitorLocked, setVisitorLocked] = useState(false);
   const [lockCountdown, setLockCountdown] = useState(3);
   const [visitorDone, setVisitorDone] = useState(() => new URLSearchParams(window.location.search).get('authorized') === '1');
-  const [adminAuthed, setAdminAuthed] = useState(() => sessionStorage.getItem('yonetim_authed') === '1');
+  const [adminAuthed, setAdminAuthed] = useState(() => localStorage.getItem('yonetim_authed') === '1' || sessionStorage.getItem('yonetim_authed') === '1');
+  const [rememberMe, setRememberMe] = useState(true);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
   const ADMIN_PASS = import.meta.env.VITE_ADMIN_PASSWORD || '202620';
@@ -167,7 +168,11 @@ export default function App() {
     const handleLogin = (e) => {
       e.preventDefault();
       if (pinInput === ADMIN_PASS) {
-        sessionStorage.setItem('yonetim_authed', '1');
+        if (rememberMe) {
+          localStorage.setItem('yonetim_authed', '1');
+        } else {
+          sessionStorage.setItem('yonetim_authed', '1');
+        }
         setAdminAuthed(true);
         setPinError('');
       } else {
@@ -193,6 +198,16 @@ export default function App() {
             autoFocus
             className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
+          
+          <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            Beni hatırla (Bu cihazda şifreyi sorma)
+          </label>
           <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-sm font-semibold">
             Giriş Yap
           </button>
