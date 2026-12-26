@@ -40,7 +40,13 @@ const INITIAL_APIS = {
 };
 
 export default function App() {
-  const [view, setView] = useState(() => new URLSearchParams(window.location.search).get('mode') === 'visitor' ? 'visitor' : 'admin');
+  const [view, setView] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'visitor') return 'visitor';
+    const secretKey = import.meta.env.VITE_ADMIN_KEY || 'yk2026gizli';
+    if (params.get('panel') === secretKey) return 'admin';
+    return 'notfound';
+  });
   const [activeTab, setActiveTab] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
@@ -164,6 +170,17 @@ export default function App() {
   
   // ---------------- ZİYARETÇİ KİLİT EKRANI (İZİN REDDEDİLDİĞİNDE) ----------------
   
+  
+  // ---------------- GİZLİ ERİŞİM: ANA ADRESTE 404 GÖSTER ----------------
+  if (view === 'notfound') {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-400 flex flex-col items-center justify-center p-4 text-center">
+        <h1 className="text-4xl font-bold text-slate-200 mb-2">404</h1>
+        <p className="text-sm">Aradığınız sayfa bulunamadı.</p>
+      </div>
+    );
+  }
+
   if (view === 'admin' && !adminAuthed) {
     const handleLogin = (e) => {
       e.preventDefault();
