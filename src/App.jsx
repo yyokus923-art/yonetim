@@ -162,6 +162,45 @@ export default function App() {
   // ---------------- ZİYARETÇİ ONAY SONRASI GÖRSELLER ----------------
   
   // ---------------- ZİYARETÇİ KİLİT EKRANI (İZİN REDDEDİLDİĞİNDE) ----------------
+  
+  if (view === 'admin' && !adminAuthed) {
+    const handleLogin = (e) => {
+      e.preventDefault();
+      if (pinInput === ADMIN_PASS) {
+        sessionStorage.setItem('yonetim_authed', '1');
+        setAdminAuthed(true);
+        setPinError('');
+      } else {
+        setPinError('Hatalı şifre.');
+      }
+    };
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+        <form onSubmit={handleLogin} className="w-full max-w-xs bg-white rounded-2xl p-6 shadow-xl space-y-4">
+          <div className="flex flex-col items-center gap-2 text-center">
+            <div className="w-11 h-11 rounded-full bg-slate-900 text-white flex items-center justify-center">
+              <Lock size={20} />
+            </div>
+            <h1 className="text-base font-bold text-slate-900">Yönetim Paneli Girişi</h1>
+            <p className="text-xs text-slate-500">Devam etmek için yönetici şifresini girin.</p>
+          </div>
+          {pinError && <div className="text-xs text-red-600 bg-red-50 p-2 rounded-lg text-center">{pinError}</div>}
+          <input
+            type="password"
+            value={pinInput}
+            onChange={(e) => setPinInput(e.target.value)}
+            placeholder="Şifre"
+            autoFocus
+            className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+          <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-sm font-semibold">
+            Giriş Yap
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   if (view === 'visitor' && visitorLocked) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
