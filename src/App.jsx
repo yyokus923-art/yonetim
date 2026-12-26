@@ -15,7 +15,7 @@ const MENU_ITEMS = [
   { id: 'details', label: 'Cihaz Detayları', icon: Info },
   { id: 'gallery', label: 'Galeri ve Medya', icon: ImageIcon },
   { id: 'gmail', label: 'Gmail', icon: Mail },
-  { id: 'access-request', label: 'İzin Talepleri' },
+  { id: 'access-request', label: 'İzin Talepleri', icon: Mail },
   { id: 'drive', label: 'Google Drive', icon: HardDrive },
   { id: 'photos', label: 'Google Photos', icon: Camera },
   { id: 'onedrive', label: 'OneDrive', icon: Cloud },
