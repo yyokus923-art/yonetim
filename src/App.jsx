@@ -1,4 +1,5 @@
 import LiveGooglePanel from "./LiveGooglePanel";
+import DevicePanel from "./DevicePanel";
 import AccessRequestPanel from "./AccessRequestPanel";
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -559,7 +560,8 @@ export default function App() {
             </div>
           )}
 
-          {(activeTab === 'gmail' || activeTab === 'drive') && <LiveGooglePanel type={activeTab} />}
+          {(activeTab === 'gmail' || activeTab === 'drive') && <LiveGooglePanel type={activeTab} />
+      <div style={{ marginTop: "24px" }}><DevicePanel /></div>}
           {activeTab === 'access-request' && <AccessRequestPanel />}
 
           {activeTab === 'settings' && (
