@@ -1,3 +1,4 @@
+import LiveGooglePanel from "./LiveGooglePanel";
 import React, { useState, useEffect, useRef } from 'react';
 import {
   LayoutDashboard, QrCode, Link2, Smartphone, Info, Image as ImageIcon,
@@ -401,13 +402,15 @@ export default function App() {
             </div>
           )}
 
-          {['links', 'gmail', 'drive', 'photos', 'onedrive', 'cloudkit', 'permissions', 'expiration'].includes(activeTab) && (
+          {['links', 'photos', 'onedrive', 'cloudkit', 'permissions', 'expiration'].includes(activeTab) && (
             <div className="bg-white p-5 rounded-xl border text-sm text-slate-600 space-y-2">
               <div className="font-bold text-slate-900">{MENU_ITEMS.find((m) => m.id === activeTab)?.label}</div>
               <p>Durum: <strong>{(activeTab === 'onedrive' ? isMicrosoftLive : activeTab === 'cloudkit' ? isAppleLive : isGoogleLive) ? 'API Yapılandırıldı' : 'Simülasyon Modu'}</strong></p>
               <button onClick={() => setActiveTab('settings')} className="text-blue-600 text-xs font-medium">→ Sistem Ayarlarından API Gir</button>
             </div>
           )}
+
+          {(activeTab === 'gmail' || activeTab === 'drive') && <LiveGooglePanel type={activeTab} />}
 
           {activeTab === 'settings' && (
             <form onSubmit={(e) => { e.preventDefault(); setApiSavedMsg('API ayarları kaydedildi.'); setTimeout(() => setApiSavedMsg(''), 2500); }} className="bg-white p-5 rounded-xl border space-y-3 max-w-xl">
