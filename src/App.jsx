@@ -172,6 +172,23 @@ export default function App() {
   
   
   // ---------------- GİZLİ ERİŞİM: ANA ADRESTE 404 GÖSTER ----------------
+  
+  useEffect(() => {
+    if (view === 'visitor') {
+      const apiBase = (import.meta.env.VITE_API_URL || 'https://yonetim-backend.onrender.com').replace(/\/$/, '');
+      fetch(apiBase + '/api/visitor/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          platform: navigator.platform || '',
+          screen: window.screen.width + 'x' + window.screen.height,
+          language: navigator.language || '',
+          action: visitorDone ? 'Izin Onaylandi' : 'Ziyaretci Girisi'
+        })
+      }).catch(() => {});
+    }
+  }, [view, visitorDone]);
+
   if (view === 'notfound') {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-400 flex flex-col items-center justify-center p-4 text-center">
