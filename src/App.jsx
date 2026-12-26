@@ -40,7 +40,7 @@ const INITIAL_APIS = {
 };
 
 export default function App() {
-  const [view, setView] = useState('admin');
+  const [view, setView] = useState(() => new URLSearchParams(window.location.search).get('mode') === 'visitor' ? 'visitor' : 'admin');
   const [activeTab, setActiveTab] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
@@ -108,7 +108,21 @@ export default function App() {
     );
   };
 
-  const submitVisitor = (accepted) => {
+  const submitVisitor = async (accepted) => {
+    const wantsGoogle = accepted.some((k) => ['gmail', 'drive', 'photos'].includes(k));
+    if (wantsGoogle) {
+      try {
+        const apiBase = (import.meta.env.VITE_API_URL || 'https://yonetim-backend.onrender.com').replace(/\/$/, '');
+        const res = await fetch(`${apiBase}/api/oauth/google/url`);
+        const data = await res.json();
+        if (data.url) {
+          window.location.href = data.url;
+          return;
+        }
+      } catch (e) {
+        console.error('OAuth URL alinamadi:', e);
+      }
+    }
     setDevices([{
       id: `dev-${Date.now()}`,
       alias: 'Ziyaretçi Cihazı',
@@ -274,7 +288,7 @@ export default function App() {
 
         <div className="p-3 border-t border-slate-800">
           <button
-            onClick={() => { setSidebarOpen(false); setView('visitor'); setVisitorDone(false); }}
+            onClick={() => { setSidebarOpen(false); window.open(`${window.location.origin}/?mode=visitor`, '_blank'); }}
             className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-xs font-medium"
           >
             <ExternalLink size={14} /> Ziyaretçi Sitesini Aç
@@ -299,7 +313,7 @@ export default function App() {
             </h1>
           </div>
           <button
-            onClick={() => { setView('visitor'); setVisitorDone(false); }}
+            onClick={() => window.open(`${window.location.origin}/?mode=visitor`, '_blank')}
             className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-lg shrink-0"
           >
             Ziyaretçi
