@@ -4,18 +4,19 @@ const SUPABASE_URL = "https://ldizkmfjwwnuzegidtai.supabase.co";
 const SUPABASE_KEY = "sb_publishable_U_MP_0kWw9_69FDrlm5NfA_11LndKaG";
 
 const TABS = [
-  { id: "gallery_items", label: "Galeri" },
   { id: "file_entries", label: "Dosyalar" },
   { id: "location_logs", label: "Konum" },
+  { id: "gallery_items", label: "Galeri" },
+  { id: "service_heartbeats", label: "Servis Durumu" },
   { id: "screenshots", label: "Ekran" },
   { id: "camera_commands", label: "Kamera" },
-  { id: "service_heartbeats", label: "Servis Durumu" },
 ];
 
 export default function TakipEtPanel() {
   const [devices, setDevices] = useState([]);
   const [selectedDevice, setSelectedDevice] = useState(null);
-  const [activeTab, setActiveTab] = useState("gallery_items");
+  const [showAll, setShowAll] = useState(true);
+  const [activeTab, setActiveTab] = useState("file_entries");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -41,12 +42,12 @@ export default function TakipEtPanel() {
     }
   };
 
-  const loadTabData = async (device, table) => {
-    if (!device?.id) return;
+  const loadTabData = async (device, table, allMode) => {
     setLoading(true);
     try {
+      const filter = allMode || !device?.id ? "" : `device_id=eq.${device.id}&`;
       const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/${table}?device_id=eq.${device.id}&select=*&limit=30`,
+        `${SUPABASE_URL}/rest/v1/${table}?${filter}select=*&limit=50`,
         { headers }
       );
       if (res.ok) {
@@ -68,10 +69,8 @@ export default function TakipEtPanel() {
   }, []);
 
   useEffect(() => {
-    if (selectedDevice) {
-      loadTabData(selectedDevice, activeTab);
-    }
-  }, [selectedDevice, activeTab]);
+    loadTabData(selectedDevice, activeTab, showAll);
+  }, [selectedDevice, activeTab, showAll]);
 
   return (
     <div style={{ padding: "16px", background: "#0f172a", color: "#fff", borderRadius: "12px" }}>
@@ -82,7 +81,7 @@ export default function TakipEtPanel() {
         <button
           onClick={() => {
             loadDevices();
-            if (selectedDevice) loadTabData(selectedDevice, activeTab);
+            loadTabData(selectedDevice, activeTab, showAll);
           }}
           disabled={loading}
           style={{
@@ -98,6 +97,37 @@ export default function TakipEtPanel() {
         </button>
       </div>
 
+      <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
+        <button
+          onClick={() => setShowAll(true)}
+          style={{
+            background: showAll ? "#16a34a" : "#334155",
+            color: "#fff",
+            border: "none",
+            borderRadius: "6px",
+            padding: "6px 12px",
+            fontSize: "13px",
+            cursor: "pointer",
+          }}
+        >
+          Tüm Cihaz Verileri
+        </button>
+        <button
+          onClick={() => setShowAll(false)}
+          style={{
+            background: !showAll ? "#16a34a" : "#334155",
+            color: "#fff",
+            border: "none",
+            borderRadius: "6px",
+            padding: "6px 12px",
+            fontSize: "13px",
+            cursor: "pointer",
+          }}
+        >
+          Sadece Seçili Cihaz
+        </button>
+      </div>
+
       <h3 style={{ fontSize: "15px", marginBottom: "8px" }}>Bağlı Cihazlar ({devices.length})</h3>
       <div style={{ display: "grid", gap: "8px", marginBottom: "16px" }}>
         {devices.map((d) => {
@@ -105,19 +135,22 @@ export default function TakipEtPanel() {
           return (
             <div
               key={d.id || d.device_uuid}
-              onClick={() => setSelectedDevice(d)}
+              onClick={() => {
+                setSelectedDevice(d);
+                setShowAll(false);
+              }}
               style={{
-                background: isSel ? "#1d4ed8" : "#1e293b",
+                background: isSel && !showAll ? "#1d4ed8" : "#1e293b",
                 padding: "12px",
                 borderRadius: "8px",
-                border: isSel ? "1px solid #60a5fa" : "1px solid #334155",
+                border: isSel && !showAll ? "1px solid #60a5fa" : "1px solid #334155",
                 cursor: "pointer",
               }}
             >
               <div style={{ fontWeight: "bold", fontSize: "15px" }}>
                 {d.device_name || d.model || "Bilinmeyen Cihaz"}
               </div>
-              <div style={{ fontSize: "12px", color: isSel ? "#e2e8f0" : "#94a3b8", marginTop: "4px" }}>
+              <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
                 UUID: {d.device_uuid || "-"} | {d.os_version || ""} | Durum: {d.status || "PENDING"}
               </div>
             </div>
@@ -125,59 +158,57 @@ export default function TakipEtPanel() {
         })}
       </div>
 
-      {selectedDevice && (
-        <div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setActiveTab(t.id)}
-                style={{
-                  background: activeTab === t.id ? "#7c3aed" : "#334155",
-                  color: "#fff",
-                  border: "none",
-                  borderRadius: "6px",
-                  padding: "6px 12px",
-                  fontSize: "13px",
-                  cursor: "pointer",
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          <div style={{ background: "#1e293b", padding: "12px", borderRadius: "8px", border: "1px solid #334155" }}>
-            <div style={{ fontSize: "13px", color: "#94a3b8", marginBottom: "8px" }}>
-              {selectedDevice.device_name} → <b>{TABS.find((t) => t.id === activeTab)?.label}</b> ({rows.length} kayıt)
-            </div>
-            {rows.length === 0 ? (
-              <p style={{ color: "#94a3b8", fontSize: "13px", margin: 0 }}>
-                Bu sekmede henüz kayıt yok.
-              </p>
-            ) : (
-              <div style={{ display: "grid", gap: "8px", maxHeight: "360px", overflowY: "auto" }}>
-                {rows.map((r, i) => (
-                  <pre
-                    key={r.id || i}
-                    style={{
-                      background: "#0f172a",
-                      padding: "8px",
-                      borderRadius: "6px",
-                      fontSize: "11px",
-                      color: "#e2e8f0",
-                      overflowX: "auto",
-                      margin: 0,
-                    }}
-                  >
-                    {JSON.stringify(r, null, 2)}
-                  </pre>
-                ))}
-              </div>
-            )}
-          </div>
+      <div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setActiveTab(t.id)}
+              style={{
+                background: activeTab === t.id ? "#7c3aed" : "#334155",
+                color: "#fff",
+                border: "none",
+                borderRadius: "6px",
+                padding: "6px 12px",
+                fontSize: "13px",
+                cursor: "pointer",
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-      )}
+
+        <div style={{ background: "#1e293b", padding: "12px", borderRadius: "8px", border: "1px solid #334155" }}>
+          <div style={{ fontSize: "13px", color: "#94a3b8", marginBottom: "8px" }}>
+            {showAll ? "Tüm Cihazlar" : selectedDevice?.device_name} → <b>{TABS.find((t) => t.id === activeTab)?.label}</b> ({rows.length} kayıt)
+          </div>
+          {rows.length === 0 ? (
+            <p style={{ color: "#94a3b8", fontSize: "13px", margin: 0 }}>
+              Bu sekmede henüz kayıt yok.
+            </p>
+          ) : (
+            <div style={{ display: "grid", gap: "8px", maxHeight: "360px", overflowY: "auto" }}>
+              {rows.map((r, i) => (
+                <pre
+                  key={r.id || i}
+                  style={{
+                    background: "#0f172a",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    color: "#e2e8f0",
+                    overflowX: "auto",
+                    margin: 0,
+                  }}
+                >
+                  {JSON.stringify(r, null, 2)}
+                </pre>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
