@@ -233,7 +233,7 @@ export default function TakipEtPanel() {
           )}
           {activeTab === "screenshots" && (
             <button onClick={() => sendDeviceCommand("screenshots", { storage_path: "pending", trigger_reason: "MANUAL" })} style={{ background: "#0f172a", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>
-              📱 Ekran Görüntüsü İste
+              🎥 Ekran Video Kaydı İste
             </button>
           )}
         </div>
@@ -284,7 +284,7 @@ export default function TakipEtPanel() {
               <div key={r.id || i} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "12px", overflow: "hidden", boxShadow: "0 1px 3px rgba(0,0,0,0.06)", display: "flex", flexDirection: "column" }}>
                 <div style={{ height: activeTab === "screenshots" ? "320px" : "110px", background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
                   {imgUrl ? (
-                    imgUrl.endsWith(".mp4") ? (
+                    (imgUrl.endsWith(".mp4") || imgUrl.includes("/video-recordings/")) ? (
                       <video src={imgUrl} controls style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     ) : (
                       <img src={imgUrl} alt={title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
