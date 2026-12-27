@@ -95,6 +95,8 @@ export default function TakipEtPanel() {
               storage_path: `${SUPABASE_URL}/storage/v1/object/public/video-recordings/${f.name}/${x.name}`,
               file_name: x.name,
               size: x.metadata?.size || 0,
+              file_size: x.metadata?.size || 0,
+              file_size_bytes: x.metadata?.size || 0,
               trigger_reason: "SCREEN_VIDEO",
               created_at: x.created_at || x.updated_at || "",
             });
@@ -358,7 +360,9 @@ export default function TakipEtPanel() {
                     </div>
                   ) : (
                     <span style={{ fontSize: "38px" }}>
-                      {isDir ? "📁" : activeTab === "gallery_items" ? "🖼️" : activeTab === "screenshots" ? "📱" : "📄"}
+                      {activeTab === "screenshots" && imgUrl && imgUrl.endsWith(".mp4") ? (
+                      <video src={imgUrl} controls playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }} />
+                    ) : isDir ? "📁" : activeTab === "gallery_items" ? "🖼️" : activeTab === "screenshots" ? "📱" : "📄"}
                     </span>
                   )}
                 </div>
