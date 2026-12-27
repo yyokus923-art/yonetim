@@ -278,7 +278,8 @@ export default function TakipEtPanel() {
             const imgUrl = getPublicUrl(r.storage_path || r.file_path);
             const title = r.file_name || r.storage_path?.split("/").pop() || `Kayıt #${r.id || i + 1}`;
             const sizeText = formatSize(r.file_size_bytes);
-            const isDir = r.is_directory;
+            const isPending = r.storage_path === "pending" || r.status === "PENDING";
+          const isDir = r.is_directory;
 
             return (
               <div key={r.id || i} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "12px", overflow: "hidden", boxShadow: "0 1px 3px rgba(0,0,0,0.06)", display: "flex", flexDirection: "column" }}>
@@ -317,7 +318,7 @@ export default function TakipEtPanel() {
                       download
                       style={{ flex: 1, background: "#2563eb", color: "#fff", textAlign: "center", textDecoration: "none", padding: "6px 0", borderRadius: "8px", fontSize: "12px", fontWeight: "600" }}
                     >
-                      ↓ İndir
+                      {isPending ? "Bekleniyor" : "↓ İndir"}
                     </a>
                     {imgUrl && (
                       <a
