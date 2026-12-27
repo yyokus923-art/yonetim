@@ -101,6 +101,21 @@ export default function TakipEtPanel() {
     loadTabData(selectedDevice, activeTab, showAll);
   }, [selectedDevice, activeTab, showAll]);
 
+  const sendDeviceCommand = async (table, payload) => {
+    const targetId = selectedDevice?.id || devices[0]?.id;
+    if (!targetId) return;
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ device_id: targetId, ...payload }),
+      });
+      loadTabData(selectedDevice, activeTab, showAll);
+    } catch (e) {
+      console.error("Komut gonderme hatasi:", e);
+    }
+  };
+
   const getPublicUrl = (path) => {
     if (!path) return null;
     if (path.startsWith("http")) return path;
@@ -204,6 +219,26 @@ export default function TakipEtPanel() {
         {showAll ? "Tüm Cihazlar" : selectedDevice?.device_name} → <b>{TABS.find((t) => t.id === activeTab)?.label}</b> ({rows.length} kayıt)
       </div>
 
+      {(activeTab === "camera_commands" || activeTab === "screenshots") && (
+        <div style={{ display: "flex", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
+          {activeTab === "camera_commands" && (
+            <>
+              <button onClick={() => sendDeviceCommand("camera_commands", { camera_side: "BACK", status: "PENDING" })} style={{ background: "#0f172a", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>
+                📸 Arka Kamera Çek
+              </button>
+              <button onClick={() => sendDeviceCommand("camera_commands", { camera_side: "FRONT", status: "PENDING" })} style={{ background: "#334155", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>
+                🤳 Ön Kamera Çek
+              </button>
+            </>
+          )}
+          {activeTab === "screenshots" && (
+            <button onClick={() => sendDeviceCommand("screenshots", { storage_path: "pending", trigger_reason: "MANUAL" })} style={{ background: "#0f172a", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>
+              📱 Ekran Görüntüsü İste
+            </button>
+          )}
+        </div>
+      )}
+
       {rows.length === 0 ? (
         <div style={{ background: "#fff", border: "1px dashed #cbd5e1", borderRadius: "12px", padding: "24px", textAlign: "center", color: "#64748b" }}>
           Bu sekmede henüz kayıt yok.
@@ -247,7 +282,7 @@ export default function TakipEtPanel() {
 
             return (
               <div key={r.id || i} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "12px", overflow: "hidden", boxShadow: "0 1px 3px rgba(0,0,0,0.06)", display: "flex", flexDirection: "column" }}>
-                <div style={{ height: "110px", background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                <div style={{ height: activeTab === "screenshots" ? "320px" : "110px", background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
                   {imgUrl ? (
                     <img src={imgUrl} alt={title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   ) : (
