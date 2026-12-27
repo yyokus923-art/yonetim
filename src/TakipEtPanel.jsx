@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 const SUPABASE_URL = "https://ldizkmfjwwnuzegidtai.supabase.co";
 const SUPABASE_KEY = "sb_publishable_U_MP_0kWw9_69FDrlm5NfA_11LndKaG";
@@ -29,14 +29,9 @@ export default function TakipEtPanel() {
   const [selectedDevice, setSelectedDevice] = useState(null);
   const [showAll, setShowAll] = useState(true);
   const [activeTab, setActiveTab] = useState("gallery_items");
-  const [rows, setRows] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("takipet_rows_gallery_items") || "[]");
-    } catch {
-      return [];
-    }
-  });
+  const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
+  const loadReqIdRef = useRef(0);
 
   const headers = {
     apikey: SUPABASE_KEY,
@@ -44,7 +39,6 @@ export default function TakipEtPanel() {
   };
 
   const loadDevices = async () => {
-    setLoading(true);
     try {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/devices?select=*&order=last_heartbeat_at.desc`, { headers });
       if (res.ok) {
@@ -55,9 +49,7 @@ export default function TakipEtPanel() {
         if (!selectedDevice && list.length > 0) setSelectedDevice(list[0]);
       }
     } catch (e) {
-      console.error("Cihaz okuma hatasi (onbellek gosteriliyor):", e);
-    } finally {
-      setLoading(false);
+      console.error("Cihaz okuma hatasi:", e);
     }
   };
 
@@ -65,11 +57,7 @@ export default function TakipEtPanel() {
     try {
       const res = await fetch(`${SUPABASE_URL}/storage/v1/object/list/video-recordings`, {
         method: "POST",
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`,
-          "Content-Type": "application/json",
-        },
+        headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({ prefix: "", limit: 100 }),
       });
       const folders = await res.json();
@@ -79,24 +67,21 @@ export default function TakipEtPanel() {
         if (!f.name) continue;
         const r2 = await fetch(`${SUPABASE_URL}/storage/v1/object/list/video-recordings`, {
           method: "POST",
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-            "Content-Type": "application/json",
-          },
+          headers: { ...headers, "Content-Type": "application/json" },
           body: JSON.stringify({ prefix: f.name, limit: 100 }),
         });
         const files = await r2.json();
         if (Array.isArray(files)) {
-          files.filter((x) => x.name && x.name.endsWith(".mp4")).forEach((x) => {
+          files.filter((x) => x.name && x.name.toLowerCase().endsWith(".mp4")).forEach((x) => {
+            const sz = x.metadata?.size || 0;
             allVideos.push({
               id: x.id || x.name,
               device_id: f.name,
               storage_path: `${SUPABASE_URL}/storage/v1/object/public/video-recordings/${f.name}/${x.name}`,
               file_name: x.name,
-              size: x.metadata?.size || 0,
-              file_size: x.metadata?.size || 0,
-              file_size_bytes: x.metadata?.size || 0,
+              size: sz,
+              file_size: sz,
+              file_size_bytes: sz,
               trigger_reason: "SCREEN_VIDEO",
               created_at: x.created_at || x.updated_at || "",
             });
@@ -111,16 +96,16 @@ export default function TakipEtPanel() {
 
   const loadTabData = async (device, table, allMode) => {
     const reqId = ++loadReqIdRef.current;
-    setRecords([]);
-    if (table === "screenshots") {
-      const vids = await listBucketVideos();
-      if (reqId !== loadReqIdRef.current) return;
-      setRecords(vids);
-      setLoading(false);
-      return;
-    }
+    setRows([]);
     setLoading(true);
     try {
+      if (table === "screenshots") {
+        const vids = await listBucketVideos();
+        if (reqId !== loadReqIdRef.current) return;
+        setRows(vids);
+        return;
+      }
+
       const filter = allMode || !device?.id ? "" : `device_id=eq.${device.id}&`;
       const res = await fetch(
         `${SUPABASE_URL}/rest/v1/${table}?${filter}select=*&limit=2000`,
@@ -128,6 +113,7 @@ export default function TakipEtPanel() {
       );
       if (res.ok) {
         const data = await res.json();
+        if (reqId !== loadReqIdRef.current) return;
         const list = Array.isArray(data) ? data : [];
         setRows(list);
         if (allMode) {
@@ -135,27 +121,25 @@ export default function TakipEtPanel() {
         }
       }
     } catch (e) {
-      console.error("Tablo okuma hatasi (onbellek gosteriliyor):", e);
+      console.error("Tablo okuma hatasi:", e);
+      if (reqId !== loadReqIdRef.current) return;
       try {
         const cached = JSON.parse(localStorage.getItem(`takipet_rows_${table}`) || "[]");
         if (cached.length > 0) setRows(cached);
       } catch {}
     } finally {
-      setLoading(false);
+      if (reqId === loadReqIdRef.current) setLoading(false);
     }
   };
 
   useEffect(() => {
     loadDevices();
+    loadTabData(selectedDevice, activeTab, showAll);
     const timer = setInterval(() => {
       loadDevices();
       loadTabData(selectedDevice, activeTab, showAll);
     }, 15000);
     return () => clearInterval(timer);
-  }, [selectedDevice, activeTab, showAll]);
-
-  useEffect(() => {
-    loadTabData(selectedDevice, activeTab, showAll);
   }, [selectedDevice, activeTab, showAll]);
 
   const sendDeviceCommand = async (table, payload) => {
@@ -178,13 +162,9 @@ export default function TakipEtPanel() {
     if (!path || path === "pending" || path === "PENDING") return null;
     if (path.startsWith("http")) return path;
     if (activeTab === "screenshots") {
-      if (!path || path === "pending") return "";
-      if (path.startsWith("http")) return path;
       return `${SUPABASE_URL}/storage/v1/object/public/video-recordings/${path.replace(/^\/+/, "")}`;
     }
     if (activeTab === "camera_commands") {
-      if (!path || path === "pending") return "";
-      if (path.startsWith("http")) return path;
       return `${SUPABASE_URL}/storage/v1/object/public/camera-photos/${path.replace(/^\/+/, "")}`;
     }
     return null;
@@ -307,7 +287,7 @@ export default function TakipEtPanel() {
 
       {rows.length === 0 ? (
         <div style={{ background: "#fff", border: "1px dashed #cbd5e1", borderRadius: "12px", padding: "24px", textAlign: "center", color: "#64748b" }}>
-          Bu sekmede henüz kayıt yok.
+          {loading ? "Yükleniyor..." : "Bu sekmede henüz kayıt yok."}
         </div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px" }}>
@@ -343,29 +323,28 @@ export default function TakipEtPanel() {
 
             const imgUrl = getPublicUrl(r.storage_path || r.file_path);
             const title = r.file_name || r.storage_path?.split("/").pop() || `Kayıt #${r.id || i + 1}`;
-            const sizeText = formatSize(r.file_size_bytes);
+            const sizeText = formatSize(r.file_size_bytes || r.file_size || r.size);
             const isPending = r.storage_path === "pending" || r.status === "PENDING";
-          const isDir = r.is_directory;
+            const isDir = r.is_directory;
+            const isVideo = Boolean(imgUrl && (imgUrl.toLowerCase().endsWith(".mp4") || imgUrl.includes("/video-recordings/")));
 
             return (
               <div key={r.id || i} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "12px", overflow: "hidden", boxShadow: "0 1px 3px rgba(0,0,0,0.06)", display: "flex", flexDirection: "column" }}>
-                <div style={{ height: activeTab === "screenshots" ? "320px" : "110px", background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                <div style={{ height: activeTab === "screenshots" ? "320px" : "110px", background: isVideo ? "#000" : "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
                   {imgUrl ? (
-                    (imgUrl.endsWith(".mp4") || imgUrl.includes("/video-recordings/")) ? (
-                      <video src={imgUrl} controls style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    isVideo ? (
+                      <video src={imgUrl} controls playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }} />
                     ) : (
                       <img src={imgUrl} alt={title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     )
-                  ) : (r.storage_path === "pending" || r.status === "PENDING") ? (
+                  ) : isPending ? (
                     <div style={{ textAlign: "center", padding: "12px", color: "#64748b", fontSize: "12px" }}>
                       <div style={{ fontSize: "28px", marginBottom: "6px" }}>⏳</div>
                       Cihaz yanıtı bekleniyor...
                     </div>
                   ) : (
                     <span style={{ fontSize: "38px" }}>
-                      {activeTab === "screenshots" && imgUrl && imgUrl.includes("video-recordings") && imgUrl.toLowerCase().endsWith(".mp4") ? (
-                      <video src={imgUrl} controls playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }} />
-                    ) : isDir ? "📁" : activeTab === "gallery_items" ? "🖼️" : activeTab === "screenshots" ? "📱" : "📄"}
+                      {isDir ? "📁" : activeTab === "gallery_items" ? "🖼️" : activeTab === "screenshots" ? "📱" : "📄"}
                     </span>
                   )}
                 </div>
@@ -383,8 +362,9 @@ export default function TakipEtPanel() {
                       href={imgUrl || "#"}
                       target="_blank"
                       rel="noreferrer"
-                      download
-                      style={{ flex: 1, background: "#2563eb", color: "#fff", textAlign: "center", textDecoration: "none", padding: "6px 0", borderRadius: "8px", fontSize: "12px", fontWeight: "600" }}
+                      download={Boolean(imgUrl)}
+                      onClick={(e) => { if (!imgUrl) e.preventDefault(); }}
+                      style={{ flex: 1, background: imgUrl ? "#2563eb" : "#94a3b8", color: "#fff", textAlign: "center", textDecoration: "none", padding: "6px 0", borderRadius: "8px", fontSize: "12px", fontWeight: "600" }}
                     >
                       {isPending ? "Bekleniyor" : "↓ İndir"}
                     </a>
