@@ -110,9 +110,11 @@ export default function TakipEtPanel() {
   };
 
   const loadTabData = async (device, table, allMode) => {
+    const reqId = ++loadReqIdRef.current;
     setRecords([]);
     if (table === "screenshots") {
       const vids = await listBucketVideos();
+      if (reqId !== loadReqIdRef.current) return;
       setRecords(vids);
       setLoading(false);
       return;
