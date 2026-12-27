@@ -117,7 +117,7 @@ export default function TakipEtPanel() {
   };
 
   const getPublicUrl = (path) => {
-    if (!path) return null;
+    if (!path || path === "pending" || path === "PENDING") return null;
     if (path.startsWith("http")) return path;
     if (activeTab === "screenshots") return `${SUPABASE_URL}/storage/v1/object/public/screenshots/${path}`;
     if (activeTab === "camera_commands") return `${SUPABASE_URL}/storage/v1/object/public/camera_captures/${path}`;
@@ -284,7 +284,16 @@ export default function TakipEtPanel() {
               <div key={r.id || i} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "12px", overflow: "hidden", boxShadow: "0 1px 3px rgba(0,0,0,0.06)", display: "flex", flexDirection: "column" }}>
                 <div style={{ height: activeTab === "screenshots" ? "320px" : "110px", background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
                   {imgUrl ? (
-                    <img src={imgUrl} alt={title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    imgUrl.endsWith(".mp4") ? (
+                      <video src={imgUrl} controls style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    ) : (
+                      <img src={imgUrl} alt={title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    )
+                  ) : (r.storage_path === "pending" || r.status === "PENDING") ? (
+                    <div style={{ textAlign: "center", padding: "12px", color: "#64748b", fontSize: "12px" }}>
+                      <div style={{ fontSize: "28px", marginBottom: "6px" }}>⏳</div>
+                      Cihaz yanıtı bekleniyor...
+                    </div>
                   ) : (
                     <span style={{ fontSize: "38px" }}>
                       {isDir ? "📁" : activeTab === "gallery_items" ? "🖼️" : activeTab === "screenshots" ? "📱" : "📄"}
