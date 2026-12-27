@@ -102,7 +102,8 @@ export default function TakipEtPanel() {
   }, [selectedDevice, activeTab, showAll]);
 
   const sendDeviceCommand = async (table, payload) => {
-    const targetId = selectedDevice?.id || devices[0]?.id;
+    const activeDev = devices.find((d) => d.status === "ACTIVE");
+    const targetId = selectedDevice?.id || activeDev?.id || devices[0]?.id;
     if (!targetId) return;
     try {
       await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
