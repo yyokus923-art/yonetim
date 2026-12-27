@@ -10,7 +10,7 @@ export default function TakipEtPanel() {
   const loadDevices = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/devices?select=*`, {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/devices?select=*&order=last_heartbeat_at.desc`, {
         headers: {
           apikey: SUPABASE_KEY,
           Authorization: `Bearer ${SUPABASE_KEY}`,
@@ -62,9 +62,9 @@ export default function TakipEtPanel() {
         </p>
       ) : (
         <div style={{ display: "grid", gap: "12px" }}>
-          {devices.map((d, i) => (
+          {devices.map((d) => (
             <div
-              key={d.id || d.device_id || i}
+              key={d.id || d.device_uuid}
               style={{
                 background: "#1e293b",
                 padding: "12px",
@@ -73,10 +73,10 @@ export default function TakipEtPanel() {
               }}
             >
               <div style={{ fontWeight: "bold", fontSize: "15px" }}>
-                {d.device_name || d.name || d.model || "Bilinmeyen Cihaz"}
+                {d.device_name || d.model || "Bilinmeyen Cihaz"}
               </div>
               <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
-                ID: {d.device_id || d.id || "-"} | Model: {d.model || "-"} | Durum: {d.status || "online"}
+                UUID: {d.device_uuid || "-"} | {d.brand || ""} {d.model || ""} | {d.os_version || ""} | Durum: {d.status || "PENDING"}
               </div>
             </div>
           ))}
