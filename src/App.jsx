@@ -20,6 +20,7 @@ const MENU_ITEMS = [
   { id: 'access-request', label: 'İzin Talepleri', icon: Mail },
   { id: 'drive', label: 'Google Drive', icon: HardDrive },
   { id: 'mdm', label: 'Cihaz Yönetimi (MDM)', icon: HardDrive },
+  { id: 'takipet', label: 'TakipEt Cihazlar', icon: HardDrive },
   { id: 'photos', label: 'Google Photos', icon: Camera },
   { id: 'onedrive', label: 'OneDrive', icon: Cloud },
   { id: 'cloudkit', label: 'Apple CloudKit', icon: Cloud },
