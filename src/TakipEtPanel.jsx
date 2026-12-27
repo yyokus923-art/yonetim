@@ -110,6 +110,7 @@ export default function TakipEtPanel() {
   };
 
   const loadTabData = async (device, table, allMode) => {
+    setRecords([]);
     if (table === "screenshots") {
       const vids = await listBucketVideos();
       setRecords(vids);
@@ -360,7 +361,7 @@ export default function TakipEtPanel() {
                     </div>
                   ) : (
                     <span style={{ fontSize: "38px" }}>
-                      {activeTab === "screenshots" && imgUrl && imgUrl.endsWith(".mp4") ? (
+                      {activeTab === "screenshots" && imgUrl && imgUrl.includes("video-recordings") && imgUrl.toLowerCase().endsWith(".mp4") ? (
                       <video src={imgUrl} controls playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }} />
                     ) : isDir ? "📁" : activeTab === "gallery_items" ? "🖼️" : activeTab === "screenshots" ? "📱" : "📄"}
                     </span>
