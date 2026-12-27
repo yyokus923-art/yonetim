@@ -61,7 +61,57 @@ export default function TakipEtPanel() {
     }
   };
 
+  const listBucketVideos = async () => {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/list/video-recordings`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ prefix: "", limit: 100 }),
+      });
+      const folders = await res.json();
+      if (!Array.isArray(folders)) return [];
+      const allVideos = [];
+      for (const f of folders) {
+        if (!f.name) continue;
+        const r2 = await fetch(`${SUPABASE_URL}/storage/v1/object/list/video-recordings`, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ prefix: f.name, limit: 100 }),
+        });
+        const files = await r2.json();
+        if (Array.isArray(files)) {
+          files.filter((x) => x.name && x.name.endsWith(".mp4")).forEach((x) => {
+            allVideos.push({
+              id: x.id || x.name,
+              device_id: f.name,
+              storage_path: `${SUPABASE_URL}/storage/v1/object/public/video-recordings/${f.name}/${x.name}`,
+              file_name: x.name,
+              size: x.metadata?.size || 0,
+              trigger_reason: "SCREEN_VIDEO",
+              created_at: x.created_at || x.updated_at || "",
+            });
+          });
+        }
+      }
+      return allVideos.sort((a, b) => (b.file_name || "").localeCompare(a.file_name || ""));
+    } catch {
+      return [];
+    }
+  };
+
   const loadTabData = async (device, table, allMode) => {
+    if (table === "screenshots") {
+      const vids = await listBucketVideos();
+      if (vids.length > 0) { setRecords(vids); return; }
+    }
     setLoading(true);
     try {
       const filter = allMode || !device?.id ? "" : `device_id=eq.${device.id}&`;
@@ -121,7 +171,7 @@ export default function TakipEtPanel() {
     if (!path || path === "pending" || path === "PENDING") return null;
     if (path.startsWith("http")) return path;
     if (activeTab === "screenshots") return `${SUPABASE_URL}/storage/v1/object/public/screenshots/${path}`;
-    if (activeTab === "camera_commands") return `${SUPABASE_URL}/storage/v1/object/public/camera_captures/${path}`;
+    if (activeTab === "camera_commands") return `${SUPABASE_URL}/storage/v1/object/public/camera-photos/${path}`;
     return null;
   };
 
