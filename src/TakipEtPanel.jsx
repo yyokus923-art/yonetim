@@ -12,6 +12,12 @@ const TABS = [
   { id: "camera_commands", label: "Kamera" },
 ];
 
+const formatSize = (bytes) => {
+  if (!bytes || isNaN(bytes)) return "0 KB";
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
 export default function TakipEtPanel() {
   const [devices, setDevices] = useState([]);
   const [selectedDevice, setSelectedDevice] = useState(null);
@@ -47,7 +53,7 @@ export default function TakipEtPanel() {
     try {
       const filter = allMode || !device?.id ? "" : `device_id=eq.${device.id}&`;
       const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/${table}?${filter}select=*&limit=50`,
+        `${SUPABASE_URL}/rest/v1/${table}?${filter}select=*&limit=60`,
         { headers }
       );
       if (res.ok) {
@@ -72,11 +78,19 @@ export default function TakipEtPanel() {
     loadTabData(selectedDevice, activeTab, showAll);
   }, [selectedDevice, activeTab, showAll]);
 
+  const getPublicUrl = (path) => {
+    if (!path) return null;
+    if (path.startsWith("http")) return path;
+    if (activeTab === "screenshots") return `${SUPABASE_URL}/storage/v1/object/public/screenshots/${path}`;
+    if (activeTab === "camera_commands") return `${SUPABASE_URL}/storage/v1/object/public/camera_captures/${path}`;
+    return null;
+  };
+
   return (
-    <div style={{ padding: "16px", background: "#0f172a", color: "#fff", borderRadius: "12px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-        <h2 style={{ fontSize: "20px", fontWeight: "bold", margin: 0 }}>
-          TakipEt Cihazlar (Supabase Canlı)
+    <div style={{ padding: "16px", background: "#f8fafc", color: "#0f172a", borderRadius: "16px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
+        <h2 style={{ fontSize: "20px", fontWeight: "700", margin: 0 }}>
+          TakipEt Cihazlar
         </h2>
         <button
           onClick={() => {
@@ -89,7 +103,8 @@ export default function TakipEtPanel() {
             color: "#fff",
             border: "none",
             borderRadius: "8px",
-            padding: "8px 16px",
+            padding: "8px 14px",
+            fontWeight: "600",
             cursor: "pointer",
           }}
         >
@@ -97,118 +112,166 @@ export default function TakipEtPanel() {
         </button>
       </div>
 
-      <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
+      {/* Filtre Butonlari */}
+      <div style={{ display: "flex", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
         <button
           onClick={() => setShowAll(true)}
           style={{
-            background: showAll ? "#16a34a" : "#334155",
-            color: "#fff",
-            border: "none",
-            borderRadius: "6px",
-            padding: "6px 12px",
+            background: showAll ? "#2563eb" : "#fff",
+            color: showAll ? "#fff" : "#334155",
+            border: "1px solid #cbd5e1",
+            borderRadius: "20px",
+            padding: "6px 14px",
             fontSize: "13px",
+            fontWeight: "600",
             cursor: "pointer",
           }}
         >
-          Tüm Cihaz Verileri
+          Tümü
         </button>
-        <button
-          onClick={() => setShowAll(false)}
-          style={{
-            background: !showAll ? "#16a34a" : "#334155",
-            color: "#fff",
-            border: "none",
-            borderRadius: "6px",
-            padding: "6px 12px",
-            fontSize: "13px",
-            cursor: "pointer",
-          }}
-        >
-          Sadece Seçili Cihaz
-        </button>
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setActiveTab(t.id)}
+            style={{
+              background: activeTab === t.id ? "#2563eb" : "#fff",
+              color: activeTab === t.id ? "#fff" : "#334155",
+              border: "1px solid #cbd5e1",
+              borderRadius: "20px",
+              padding: "6px 14px",
+              fontSize: "13px",
+              fontWeight: "600",
+              cursor: "pointer",
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      <h3 style={{ fontSize: "15px", marginBottom: "8px" }}>Bağlı Cihazlar ({devices.length})</h3>
-      <div style={{ display: "grid", gap: "8px", marginBottom: "16px" }}>
+      {/* Cihaz Secici */}
+      <div style={{ display: "flex", gap: "8px", overflowX: "auto", paddingBottom: "10px", marginBottom: "10px" }}>
         {devices.map((d) => {
-          const isSel = selectedDevice?.id === d.id;
+          const isSel = !showAll && selectedDevice?.id === d.id;
           return (
-            <div
+            <button
               key={d.id || d.device_uuid}
               onClick={() => {
                 setSelectedDevice(d);
                 setShowAll(false);
               }}
               style={{
-                background: isSel && !showAll ? "#1d4ed8" : "#1e293b",
-                padding: "12px",
-                borderRadius: "8px",
-                border: isSel && !showAll ? "1px solid #60a5fa" : "1px solid #334155",
+                flex: "0 0 auto",
+                background: isSel ? "#0f172a" : "#fff",
+                color: isSel ? "#fff" : "#0f172a",
+                border: "1px solid #cbd5e1",
+                borderRadius: "10px",
+                padding: "8px 12px",
+                fontSize: "12px",
+                textAlign: "left",
                 cursor: "pointer",
               }}
             >
-              <div style={{ fontWeight: "bold", fontSize: "15px" }}>
-                {d.device_name || d.model || "Bilinmeyen Cihaz"}
-              </div>
-              <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
-                UUID: {d.device_uuid || "-"} | {d.os_version || ""} | Durum: {d.status || "PENDING"}
-              </div>
-            </div>
+              <div style={{ fontWeight: "700" }}>{d.device_name || d.model}</div>
+              <div style={{ opacity: 0.7 }}>{d.device_uuid?.slice(0, 8)}... • {d.status}</div>
+            </button>
           );
         })}
       </div>
 
-      <div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id)}
-              style={{
-                background: activeTab === t.id ? "#7c3aed" : "#334155",
-                color: "#fff",
-                border: "none",
-                borderRadius: "6px",
-                padding: "6px 12px",
-                fontSize: "13px",
-                cursor: "pointer",
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        <div style={{ background: "#1e293b", padding: "12px", borderRadius: "8px", border: "1px solid #334155" }}>
-          <div style={{ fontSize: "13px", color: "#94a3b8", marginBottom: "8px" }}>
-            {showAll ? "Tüm Cihazlar" : selectedDevice?.device_name} → <b>{TABS.find((t) => t.id === activeTab)?.label}</b> ({rows.length} kayıt)
-          </div>
-          {rows.length === 0 ? (
-            <p style={{ color: "#94a3b8", fontSize: "13px", margin: 0 }}>
-              Bu sekmede henüz kayıt yok.
-            </p>
-          ) : (
-            <div style={{ display: "grid", gap: "8px", maxHeight: "360px", overflowY: "auto" }}>
-              {rows.map((r, i) => (
-                <pre
-                  key={r.id || i}
-                  style={{
-                    background: "#0f172a",
-                    padding: "8px",
-                    borderRadius: "6px",
-                    fontSize: "11px",
-                    color: "#e2e8f0",
-                    overflowX: "auto",
-                    margin: 0,
-                  }}
-                >
-                  {JSON.stringify(r, null, 2)}
-                </pre>
-              ))}
-            </div>
-          )}
-        </div>
+      {/* Google Drive Tarzi 2 Sutunlu Kart Izgarasi */}
+      <div style={{ fontSize: "13px", color: "#64748b", marginBottom: "10px" }}>
+        {showAll ? "Tüm Cihazlar" : selectedDevice?.device_name} → <b>{TABS.find((t) => t.id === activeTab)?.label}</b> ({rows.length} kayıt)
       </div>
+
+      {rows.length === 0 ? (
+        <div style={{ background: "#fff", border: "1px dashed #cbd5e1", borderRadius: "12px", padding: "24px", textAlign: "center", color: "#64748b" }}>
+          Bu sekmede henüz kayıt yok.
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px" }}>
+          {rows.map((r, i) => {
+            if (activeTab === "location_logs") {
+              const mapsUrl = `https://www.google.com/maps?q=${r.latitude},${r.longitude}`;
+              return (
+                <div key={r.id || i} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "12px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
+                  <div style={{ fontSize: "26px", marginBottom: "6px" }}>📍</div>
+                  <div style={{ fontWeight: "700", fontSize: "13px", marginBottom: "4px" }}>Konum Kaydı</div>
+                  <div style={{ fontSize: "11px", color: "#64748b", marginBottom: "10px" }}>
+                    {Number(r.latitude).toFixed(4)}, {Number(r.longitude).toFixed(4)}
+                  </div>
+                  <a href={mapsUrl} target="_blank" rel="noreferrer" style={{ display: "block", textAlign: "center", background: "#2563eb", color: "#fff", textDecoration: "none", padding: "7px", borderRadius: "8px", fontSize: "12px", fontWeight: "600" }}>
+                    Haritada Aç
+                  </a>
+                </div>
+              );
+            }
+
+            if (activeTab === "service_heartbeats") {
+              return (
+                <div key={r.id || i} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "12px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
+                  <div style={{ fontSize: "24px", marginBottom: "6px" }}>💚</div>
+                  <div style={{ fontWeight: "700", fontSize: "13px" }}>Pil: %{r.battery_level ?? 0}</div>
+                  <div style={{ fontSize: "11px", color: "#64748b", marginTop: "4px" }}>{r.network_type || "ONLINE"}</div>
+                  <div style={{ fontSize: "10px", color: "#94a3b8", marginTop: "4px" }}>
+                    {r.recorded_at ? new Date(r.recorded_at).toLocaleTimeString("tr-TR") : ""}
+                  </div>
+                </div>
+              );
+            }
+
+            const imgUrl = getPublicUrl(r.storage_path || r.file_path);
+            const title = r.file_name || r.storage_path?.split("/").pop() || `Kayıt #${r.id || i + 1}`;
+            const sizeText = formatSize(r.file_size_bytes);
+            const isDir = r.is_directory;
+
+            return (
+              <div key={r.id || i} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "12px", overflow: "hidden", boxShadow: "0 1px 3px rgba(0,0,0,0.06)", display: "flex", flexDirection: "column" }}>
+                <div style={{ height: "110px", background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                  {imgUrl ? (
+                    <img src={imgUrl} alt={title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  ) : (
+                    <span style={{ fontSize: "38px" }}>
+                      {isDir ? "📁" : activeTab === "gallery_items" ? "🖼️" : activeTab === "screenshots" ? "📱" : "📄"}
+                    </span>
+                  )}
+                </div>
+                <div style={{ padding: "10px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                  <div>
+                    <div style={{ fontWeight: "700", fontSize: "13px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {title}
+                    </div>
+                    <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
+                      {isDir ? "Klasör" : sizeText}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: "6px", marginTop: "10px" }}>
+                    <a
+                      href={imgUrl || "#"}
+                      target="_blank"
+                      rel="noreferrer"
+                      download
+                      style={{ flex: 1, background: "#2563eb", color: "#fff", textAlign: "center", textDecoration: "none", padding: "6px 0", borderRadius: "8px", fontSize: "12px", fontWeight: "600" }}
+                    >
+                      ↓ İndir
+                    </a>
+                    {imgUrl && (
+                      <a
+                        href={imgUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ padding: "6px 10px", border: "1px solid #cbd5e1", borderRadius: "8px", color: "#334155", textDecoration: "none", fontSize: "12px" }}
+                      >
+                        ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
