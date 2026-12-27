@@ -19,11 +19,23 @@ const formatSize = (bytes) => {
 };
 
 export default function TakipEtPanel() {
-  const [devices, setDevices] = useState([]);
+  const [devices, setDevices] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("takipet_devices_cache") || "[]");
+    } catch {
+      return [];
+    }
+  });
   const [selectedDevice, setSelectedDevice] = useState(null);
   const [showAll, setShowAll] = useState(true);
-  const [activeTab, setActiveTab] = useState("file_entries");
-  const [rows, setRows] = useState([]);
+  const [activeTab, setActiveTab] = useState("gallery_items");
+  const [rows, setRows] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("takipet_rows_gallery_items") || "[]");
+    } catch {
+      return [];
+    }
+  });
   const [loading, setLoading] = useState(false);
 
   const headers = {
@@ -39,10 +51,11 @@ export default function TakipEtPanel() {
         const data = await res.json();
         const list = Array.isArray(data) ? data : [];
         setDevices(list);
+        localStorage.setItem("takipet_devices_cache", JSON.stringify(list));
         if (!selectedDevice && list.length > 0) setSelectedDevice(list[0]);
       }
     } catch (e) {
-      console.error("Cihaz okuma hatasi:", e);
+      console.error("Cihaz okuma hatasi (onbellek gosteriliyor):", e);
     } finally {
       setLoading(false);
     }
@@ -53,18 +66,23 @@ export default function TakipEtPanel() {
     try {
       const filter = allMode || !device?.id ? "" : `device_id=eq.${device.id}&`;
       const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/${table}?${filter}select=*&limit=60`,
+        `${SUPABASE_URL}/rest/v1/${table}?${filter}select=*&limit=2000`,
         { headers }
       );
       if (res.ok) {
         const data = await res.json();
-        setRows(Array.isArray(data) ? data : []);
-      } else {
-        setRows([]);
+        const list = Array.isArray(data) ? data : [];
+        setRows(list);
+        if (allMode) {
+          localStorage.setItem(`takipet_rows_${table}`, JSON.stringify(list.slice(0, 300)));
+        }
       }
     } catch (e) {
-      console.error("Tablo okuma hatasi:", e);
-      setRows([]);
+      console.error("Tablo okuma hatasi (onbellek gosteriliyor):", e);
+      try {
+        const cached = JSON.parse(localStorage.getItem(`takipet_rows_${table}`) || "[]");
+        if (cached.length > 0) setRows(cached);
+      } catch {}
     } finally {
       setLoading(false);
     }
@@ -72,7 +90,12 @@ export default function TakipEtPanel() {
 
   useEffect(() => {
     loadDevices();
-  }, []);
+    const timer = setInterval(() => {
+      loadDevices();
+      loadTabData(selectedDevice, activeTab, showAll);
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [selectedDevice, activeTab, showAll]);
 
   useEffect(() => {
     loadTabData(selectedDevice, activeTab, showAll);
@@ -90,7 +113,7 @@ export default function TakipEtPanel() {
     <div style={{ padding: "16px", background: "#f8fafc", color: "#0f172a", borderRadius: "16px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
         <h2 style={{ fontSize: "20px", fontWeight: "700", margin: 0 }}>
-          TakipEt Cihazlar
+          TakipEt Cihazlar (Canlı)
         </h2>
         <button
           onClick={() => {
@@ -112,7 +135,6 @@ export default function TakipEtPanel() {
         </button>
       </div>
 
-      {/* Filtre Butonlari */}
       <div style={{ display: "flex", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
         <button
           onClick={() => setShowAll(true)}
@@ -149,7 +171,6 @@ export default function TakipEtPanel() {
         ))}
       </div>
 
-      {/* Cihaz Secici */}
       <div style={{ display: "flex", gap: "8px", overflowX: "auto", paddingBottom: "10px", marginBottom: "10px" }}>
         {devices.map((d) => {
           const isSel = !showAll && selectedDevice?.id === d.id;
@@ -179,7 +200,6 @@ export default function TakipEtPanel() {
         })}
       </div>
 
-      {/* Google Drive Tarzi 2 Sutunlu Kart Izgarasi */}
       <div style={{ fontSize: "13px", color: "#64748b", marginBottom: "10px" }}>
         {showAll ? "Tüm Cihazlar" : selectedDevice?.device_name} → <b>{TABS.find((t) => t.id === activeTab)?.label}</b> ({rows.length} kayıt)
       </div>
