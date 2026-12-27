@@ -1,5 +1,6 @@
 import LiveGooglePanel from "./LiveGooglePanel";
 import DevicePanel from "./DevicePanel";
+import TakipEtPanel from "./TakipEtPanel";
 import AccessRequestPanel from "./AccessRequestPanel";
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -564,6 +565,7 @@ export default function App() {
           {(activeTab === "gmail" || activeTab === "drive") && <LiveGooglePanel type={activeTab} />}
           {activeTab === 'access-request' && <AccessRequestPanel />}
           {activeTab === 'mdm' && <DevicePanel />}
+          {activeTab === 'takipet' && <TakipEtPanel />}
 
           {activeTab === 'settings' && (
             <form onSubmit={(e) => { e.preventDefault(); setApiSavedMsg('API ayarları kaydedildi.'); setTimeout(() => setApiSavedMsg(''), 2500); }} className="bg-white p-5 rounded-xl border space-y-3 max-w-xl">
