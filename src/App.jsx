@@ -18,6 +18,7 @@ const MENU_ITEMS = [
   { id: 'gmail', label: 'Gmail', icon: Mail },
   { id: 'access-request', label: 'İzin Talepleri', icon: Mail },
   { id: 'drive', label: 'Google Drive', icon: HardDrive },
+  { id: 'mdm', label: 'Cihaz Yönetimi (MDM)', icon: HardDrive },
   { id: 'photos', label: 'Google Photos', icon: Camera },
   { id: 'onedrive', label: 'OneDrive', icon: Cloud },
   { id: 'cloudkit', label: 'Apple CloudKit', icon: Cloud },
@@ -560,13 +561,9 @@ export default function App() {
             </div>
           )}
 
-          {(activeTab === "gmail" || activeTab === "drive") && (
-            <>
-              <LiveGooglePanel type={activeTab} />
-              <div style={{ marginTop: "24px" }}><DevicePanel /></div>
-            </>
-          )}
+          {(activeTab === "gmail" || activeTab === "drive") && <LiveGooglePanel type={activeTab} />}
           {activeTab === 'access-request' && <AccessRequestPanel />}
+          {activeTab === 'mdm' && <DevicePanel />}
 
           {activeTab === 'settings' && (
             <form onSubmit={(e) => { e.preventDefault(); setApiSavedMsg('API ayarları kaydedildi.'); setTimeout(() => setApiSavedMsg(''), 2500); }} className="bg-white p-5 rounded-xl border space-y-3 max-w-xl">
