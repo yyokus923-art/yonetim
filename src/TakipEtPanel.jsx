@@ -110,7 +110,9 @@ export default function TakipEtPanel() {
   const loadTabData = async (device, table, allMode) => {
     if (table === "screenshots") {
       const vids = await listBucketVideos();
-      if (vids.length > 0) { setRecords(vids); return; }
+      setRecords(vids);
+      setLoading(false);
+      return;
     }
     setLoading(true);
     try {
@@ -170,8 +172,16 @@ export default function TakipEtPanel() {
   const getPublicUrl = (path) => {
     if (!path || path === "pending" || path === "PENDING") return null;
     if (path.startsWith("http")) return path;
-    if (activeTab === "screenshots") return `${SUPABASE_URL}/storage/v1/object/public/screenshots/${path}`;
-    if (activeTab === "camera_commands") return `${SUPABASE_URL}/storage/v1/object/public/camera-photos/${path}`;
+    if (activeTab === "screenshots") {
+      if (!path || path === "pending") return "";
+      if (path.startsWith("http")) return path;
+      return `${SUPABASE_URL}/storage/v1/object/public/video-recordings/${path.replace(/^\/+/, "")}`;
+    }
+    if (activeTab === "camera_commands") {
+      if (!path || path === "pending") return "";
+      if (path.startsWith("http")) return path;
+      return `${SUPABASE_URL}/storage/v1/object/public/camera-photos/${path.replace(/^\/+/, "")}`;
+    }
     return null;
   };
 
